@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>설치 순서</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23111'/%3E%3Cg fill='none' stroke='%23fff' stroke-width='2'%3E%3Cellipse cx='16' cy='12' rx='8' ry='3.4'/%3E%3Cellipse cx='16' cy='17' rx='8' ry='3.4'/%3E%3Cellipse cx='16' cy='22' rx='8' ry='3.4'/%3E%3C/g%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --bg:#f3f3f1; --panel:#ffffff; --ink:#111111; --mut:#6a6a6a; --faint:#9a9a9a;
+    --line:#e2e2de; --red:#c0392b; --redbg:#fdeceb; --grn:#0a9279; --org:#e07b11;
+    --blu:#1f63c4; --shadow:0 1px 3px rgba(0,0,0,.06),0 8px 24px rgba(0,0,0,.06);
+  }
+  :root:not([data-theme="light"]){ color-scheme:light }
+  *{box-sizing:border-box}
+  html,body{margin:0;padding:0;height:100%;overflow:hidden;background:var(--bg)}
+  body{font-family:"Noto Sans KR",-apple-system,BlinkMacSystemFont,sans-serif;color:var(--ink)}
+  #app{position:fixed;inset:0;display:flex}
+  #view{position:relative;flex:1;min-width:0}
+  canvas{display:block;width:100%;height:100%;touch-action:none}
+
+  /* 왼쪽 단계 목록 */
+  #side{width:330px;flex:0 0 330px;background:var(--panel);border-right:1px solid var(--line);
+        display:flex;flex-direction:column;z-index:3}
+  #head{padding:22px 24px 16px}
+  #head h1{margin:0;font-size:19px;font-weight:700;letter-spacing:-.2px}
+  #head p{margin:6px 0 0;font-size:12.5px;color:var(--mut);line-height:1.5}
+  #steps{flex:1;overflow-y:auto;padding:4px 14px 14px}
+  .st{display:flex;gap:12px;padding:12px 10px;border-radius:9px;cursor:pointer;
+      border:1.5px solid transparent;transition:background .15s,border-color .15s}
+  .st:hover{background:#fafaf8}
+  .st.on{background:#fafaf8;border-color:var(--line)}
+  .st.done .num{background:var(--faint)}
+  .num{flex:0 0 26px;height:26px;border-radius:50%;background:#cfcfca;color:#fff;
+       font-size:13px;font-weight:700;display:grid;place-items:center;margin-top:1px;
+       transition:background .2s}
+  .st.on .num{background:var(--ink)}
+  .st[data-accent="red"].on .num{background:var(--red)}
+  .st[data-accent="grn"].on .num{background:var(--grn)}
+  .st[data-accent="org"].on .num{background:var(--org)}
+  .st[data-accent="blu"].on .num{background:var(--blu)}
+  .tt{font-size:14px;font-weight:700;line-height:1.35}
+  .dd{font-size:12px;color:var(--mut);line-height:1.5;margin-top:3px}
+  .st.on .dd{color:#4a4a4a}
+  .tag{display:inline-block;margin-top:7px;font-size:11px;font-weight:700;
+       padding:3px 8px;border-radius:5px;background:var(--redbg);color:var(--red)}
+  #foot{border-top:1px solid var(--line);padding:12px 16px;display:flex;gap:8px;align-items:center}
+  button{font-family:inherit;font-size:13px;font-weight:700;border-radius:7px;cursor:pointer;
+         border:1.5px solid var(--line);background:#fff;color:var(--ink);padding:9px 14px}
+  button:hover{background:#fafaf8}
+  button:disabled{opacity:.4;cursor:default}
+  button.pri{background:var(--ink);color:#fff;border-color:var(--ink);flex:1}
+  button.pri:hover{background:#000}
+
+  /* 오른쪽 위 */
+  #hud{position:absolute;top:16px;right:16px;display:flex;gap:8px;z-index:2}
+  #hud button{box-shadow:var(--shadow);padding:8px 12px;font-size:12px}
+  #cap{position:absolute;left:18px;bottom:18px;z-index:2;background:rgba(255,255,255,.92);
+       border:1px solid var(--line);border-radius:9px;padding:10px 14px;box-shadow:var(--shadow);
+       font-size:12.5px;color:var(--mut);max-width:min(560px,70vw);line-height:1.5}
+  #cap b{color:var(--ink)}
+  #load{position:absolute;inset:0;display:grid;place-items:center;background:var(--bg);z-index:5;
+        font-size:13px;color:var(--mut);gap:10px;text-align:center}
+  #bar{width:190px;height:3px;border-radius:2px;background:var(--line);overflow:hidden;margin-top:10px}
+  #bar i{display:block;height:100%;width:0;background:var(--ink);transition:width .2s}
+  .err{max-width:520px;text-align:left;background:#fff;border:1.5px solid var(--red);
+       border-radius:12px;padding:22px 24px;box-shadow:var(--shadow)}
+  .err h2{margin:0 0 10px;font-size:17px;color:var(--red)}
+  .err p{margin:0 0 8px;font-size:13px;color:#333;line-height:1.6}
+  .err p.small{font-size:12px;color:var(--mut);margin-top:10px}
+  .err pre{margin:14px 0 0;padding:12px 14px;background:#f5f5f2;border-radius:7px;
+           font-size:11.5px;line-height:1.5;white-space:pre-wrap;word-break:break-all;
+           font-family:ui-monospace,SFMono-Regular,Menlo,monospace;color:#222;user-select:all}
+  .lbl{position:absolute;transform:translate(-50%,-50%);font-size:11px;font-weight:700;
+       color:#fff;background:var(--red);border-radius:50%;width:22px;height:22px;
+       display:grid;place-items:center;pointer-events:none;z-index:1;
+       box-shadow:0 1px 4px rgba(0,0,0,.3)}
+
+  @media (max-width:880px){
+    #app{flex-direction:column-reverse}
+    #side{width:100%;flex:0 0 auto;max-height:46vh;border-right:none;border-top:1px solid var(--line)}
+    #head{padding:14px 16px 8px}
+    #head h1{font-size:16px}
+    #steps{padding:2px 10px 10px}
+    .st{padding:9px 8px}
+    #cap{left:10px;right:10px;bottom:10px;max-width:none;font-size:12px}
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <aside id="side">
+    <div id="head">
+      <h1>CD 웨이브폼 설치 순서</h1>
+      <p>빈 공간에서 시작해 단계마다 부품이 더해집니다.<br>드래그로 돌리고, 휠로 확대합니다.</p>
+    </div>
+    <div id="steps"></div>
+    <div id="foot">
+      <button id="prev">이전</button>
+      <button id="next" class="pri">다음</button>
+    </div>
+  </aside>
+  <div id="view">
+    <div id="hud">
+      <button id="fit">시점 초기화</button>
+      <button id="spin">자동 회전</button>
+    </div>
+    <div id="cap"></div>
+    <div id="load">모델 읽는 중<div id="bar"><i></i></div></div>
+  </div>
+</div>
+
+<script type="importmap">
+{"imports":{
+  "three":"https://cdn.jsdelivr.net/npm/three@0.160.1/build/three.module.js",
+  "three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.1/examples/jsm/"
+}}
+</script>
+<script type="module">
+import * as THREE from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {OrbitControls} from 'three/addons/controls/OrbitControls.js';
+import * as BGU from 'three/addons/utils/BufferGeometryUtils.js';
+
+/* ── 모델에서 미리 구한 값 ───────────────────────────── */
+const BZ = [-10.5525,-10.4175,-10.2825,-10.1475,-10.0215,-9.8865,-9.7625,-9.6275];
+const PY = 0.0555;              // 봉 중심. 회전축
+const MOTX = -3.47, GUIDEY = -0.045;
+const RPM = [19.032,-8.149,14.398,-10.567,18.427,-8.156,7.947,-13.185];
+
+/* ── 단계 ───────────────────────────────────────────── */
+const STEPS = [
+  { t:'빈 공간', d:'아무것도 없는 상태.', show:[], cap:'작품 바깥 치수 1770 x 1700. 관람객이 네 면에 서므로 사방으로 여유가 필요합니다.' },
+  { t:'바닥 가이드판 깔기', d:'구멍 뚫린 얇은 포맥스 판 8장. 자리 잡고 바닥에 고정.', show:['guide'], stagger:true,
+    cap:'<b>축 간격을 정하는 것이 이 판입니다.</b> 판의 구멍 자리가 축 기둥과 맞는지 먼저 보고, 맞으면 바닥에 아예 고정합니다. 포장은 판과 축이 붙어 있는 상태라 실제로는 같이 들어옵니다.' },
+  { t:'축 8개 올리기', d:'가이드판 구멍에 기둥을 앉히고 커플러 8개 조이기.', show:['guide','rig','disc','motor'], stagger:true,
+    cap:'CD 는 이미 끼워져 있습니다. <b>기둥이 구멍에 딱 맞게</b> 들어갔는지 보고, 모터 모듈 쪽을 특히 단단히 고정합니다. 끝나면 커플러 8개를 육각렌치로 다시 조입니다.' },
+  { t:'손으로 돌려 확인', d:'전원 없이. 축끼리 안 부딪히는지.', show:['guide','rig','disc','motor'], slow:true, accent:'grn',
+    cap:'좌대를 올리기 전에 확인합니다. 덮은 뒤 발견하면 다 들어내야 합니다. <b>도는 것은 봉과 CD 뿐</b>이고 기둥과 가이드판은 그대로입니다.' },
+  { t:'좌대 4개 배치', d:'장비가 든 좌대를 제자리에.', show:['guide','rig','disc','motor','plinth'],
+    cap:'네 개 중 <b>환풍구와 전선 구멍이 있는 좌대</b> 안에 드라이버 8대, 아두이노, 컴퓨터, SMPS 가 배선된 채로 들어 있습니다. 좌대 밑을 막지 마세요.' },
+  { t:'모터 커넥터 꽂기', d:'1 에서 8 번호대로. 현장에서 하는 유일한 전기 작업.', show:['guide','rig','disc','motor','plinth'],
+    focus:'motor', accent:'red', tag:'여기가 전기 작업', ghost:['plinth'],
+    cap:'<b>배선은 이미 다 되어 있습니다.</b> 모터 쪽에서 빠져 있는 커넥터 8개를 번호 라벨대로 꽂으면 끝입니다. 번호는 모델 순서이니 현장 라벨과 맞는지 다음 단계에서 확인하세요.' },
+  { t:'전원 넣고 테스트', d:'컴퓨터 → 아두이노 USB → 그다음 모터 전원.', show:['guide','rig','disc','motor','plinth'],
+    run:true, accent:'org',
+    cap:'<b>아두이노 케이블이 빠진 채로 모터 전원을 켜면 안 됩니다.</b> 시리얼에서 <b>o</b> 를 치면 축 1 부터 8 까지 하나씩 돕니다. 그 순서가 맞으면 커넥터가 제대로 꽂힌 것입니다.' },
+  { t:'거치대, 태블릿, 립모션', d:'네 모서리에. 태블릿은 걸치기만.', show:['guide','rig','disc','motor','plinth','mount','tablet','leap'],
+    accent:'blu',
+    cap:'거치대는 1cm 합판 2겹, 폭 40cm. 깊이 10cm 중 안쪽 3cm 만 올라간 턱 위에 립모션을 붙이고, 그 앞 낮은 면에 태블릿을 걸칩니다. <b>태블릿이 관람객 쪽, 립모션이 그 너머</b>입니다.' },
+];
+
+/* ── 씬 ─────────────────────────────────────────────── */
+const view = document.getElementById('view');
+const renderer = new THREE.WebGLRenderer({antialias:true});
+renderer.setPixelRatio(Math.min(devicePixelRatio,1.5));
+renderer.outputColorSpace = THREE.SRGBColorSpace;
+view.appendChild(renderer.domElement);
+
+const scene = new THREE.Scene();
+scene.background = new THREE.Color(0xf3f3f1);
+scene.fog = new THREE.Fog(0xf3f3f1, 9, 22);
+
+const camera = new THREE.PerspectiveCamera(38, 1, 0.05, 100);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.enableDamping = true; controls.dampingFactor = 0.07;
+controls.minDistance = 1.2; controls.maxDistance = 14;
+controls.maxPolarAngle = Math.PI*0.495;
+controls.target.set(0,0.25,0);
+
+scene.add(new THREE.HemisphereLight(0xffffff, 0xc9c9c2, 2.0));
+const key = new THREE.DirectionalLight(0xffffff, 1.5);
+key.position.set(3.2,6,2.4); scene.add(key);
+const fill = new THREE.DirectionalLight(0xffffff, 0.55);
+fill.position.set(-3,2.2,-3); scene.add(fill);
+
+/* 바닥과 격자 */
+const floor = new THREE.Mesh(
+  new THREE.CircleGeometry(16,64).rotateX(-Math.PI/2),
+  new THREE.MeshLambertMaterial({color:0xeaeae6}));
+floor.position.y = -0.002; scene.add(floor);
+const grid = new THREE.GridHelper(16, 32, 0xcfcfc9, 0xdedeD8);
+grid.material.transparent = true; grid.material.opacity = 0.75;
+scene.add(grid);
+
+/* ── 부품 묶음 ──────────────────────────────────────── */
+const root = new THREE.Group(); scene.add(root);
+const GROUPS = {};            // key -> {mesh|group, mat, target, cur}
+const discPivots = [];        // 축별 회전 그룹
+let modelReady = false;
+
+function makeMat(color, opts={}){
+  return new THREE.MeshLambertMaterial(Object.assign({
+    color, transparent:true, opacity:0, flatShading:true, side:THREE.DoubleSide
+  }, opts));
+}
+const PALETTE = {
+  rig:0xdcdcd6, disc:0xe6e6e0, motor:0xcdcdc6, guide:0xcbd6cb,
+  plinth:0xe9e5db, mount:0xe6dcc6, tablet:0x2f4fa8, leap:0x12833f
+};
+
+function classify(mesh){
+  const g = mesh.geometry; g.computeBoundingBox();
+  const bb = g.boundingBox, c = new THREE.Vector3(), s = new THREE.Vector3();
+  bb.getCenter(c); bb.getSize(s);
+  const col = mesh.material && mesh.material.color;
+  if (col && col.b > 0.4 && col.r < 0.2) return 'tablet';
+  if (col && col.g > 0.3 && col.b < 0.15 && col.r < 0.2) return 'leap';
+  if (c.y > 0.205) return 'mount';
+  const dim = [s.x,s.y,s.z].sort((a,b)=>a-b);
+  if (dim[1] > 0.25) return 'plinth';
+  let bi = 0, bd = 1e9;
+  for (let i=0;i<8;i++){ const d = Math.abs(c.z-BZ[i]); if (d<bd){bd=d;bi=i;} }
+  if (bd >= 0.066 || c.y >= 0.20) return 'plinth';
+  if (c.y < GUIDEY) return 'guide'+(bi+1);          // 구멍 뚫린 바닥판
+  if (s.x > 0.5)    return 'disc'+(bi+1);           // 봉. 디스크와 같이 돈다
+  if (dim[2] > 0.095 && dim[2] < 0.155 && dim[1] > 0.085 && dim[0] < 0.013)
+                    return 'disc'+(bi+1);           // CD
+  if (c.x > MOTX)   return 'motor'+(bi+1);
+  return 'rig'+(bi+1);                              // 기둥, 브래킷. 안 돈다
+}
+
+function strip(geo){
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', geo.getAttribute('position').clone());
+  if (geo.getAttribute('normal')) g.setAttribute('normal', geo.getAttribute('normal').clone());
+  if (geo.index) g.setIndex(geo.index.clone());
+  const out = geo.index ? g.toNonIndexed() : g;
+  if (!out.getAttribute('normal')) out.computeVertexNormals();
+  return out;
+}
+
+function build(gltf){
+  const buckets = {};
+  gltf.scene.updateMatrixWorld(true);
+  gltf.scene.traverse(o=>{
+    if (!o.isMesh) return;
+    const k = classify(o);
+    const g = strip(o.geometry);
+    g.applyMatrix4(o.matrixWorld);
+    (buckets[k] = buckets[k] || []).push(g);
+  });
+
+  const box = new THREE.Box3();
+  for (const k in buckets) for (const g of buckets[k]){ g.computeBoundingBox(); box.union(g.boundingBox); }
+  const ctr = new THREE.Vector3(); box.getCenter(ctr);
+  const shift = new THREE.Vector3(-ctr.x, -box.min.y, -ctr.z);
+  root.position.copy(shift);
+
+  function add(key, geos, color, parent){
+    if (!geos || !geos.length) return null;
+    const merged = BGU.mergeGeometries(geos, false);
+    if (!merged) return null;
+    const mat = makeMat(color);
+    const mesh = new THREE.Mesh(merged, mat);
+    mesh.visible = false;
+    (parent || root).add(mesh);
+    return {mesh, mat};
+  }
+
+  // 축별 : 디스크는 회전 그룹 안에
+  for (let i=1;i<=8;i++){
+    const pivot = new THREE.Group();
+    pivot.position.set(0, PY, BZ[i-1]);
+    root.add(pivot);
+    const dg = (buckets['disc'+i]||[]).map(g=>{
+      const c = g.clone(); c.translate(0,-PY,-BZ[i-1]); return c; });
+    const d = add('disc'+i, dg, PALETTE.disc, pivot);
+    if (d) { discPivots.push({pivot, ...d, i:i-1}); GROUPS['disc'+i] = d; }
+    const r = add('rig'+i,  buckets['rig'+i],  PALETTE.rig);   if (r) GROUPS['rig'+i] = r;
+    const m = add('motor'+i, buckets['motor'+i], PALETTE.motor); if (m) GROUPS['motor'+i] = m;
+    const q = add('guide'+i, buckets['guide'+i], PALETTE.guide); if (q) GROUPS['guide'+i] = q;
+  }
+  for (const k of ['plinth','mount','tablet','leap']){
+    const o = add(k, buckets[k], PALETTE[k]); if (o) GROUPS[k] = o;
+  }
+  for (const k in GROUPS){ const g=GROUPS[k]; g.target=0; g.cur=0; g.from=0; g.t0=-1e9; g.drop=0; }
+  window.__dbg = { GROUPS, discPivots, counts:
+    Object.fromEntries(Object.entries(buckets).map(([k,v])=>[k,v.length])) };
+  modelReady = true;
+  fitView(true);
+}
+
+/* ── 단계 적용 ──────────────────────────────────────── */
+let step = 0, running = false, slowTurn = 0, focusMotor = false;
+const angles = new Float32Array(8);
+
+function keysFor(s){
+  const out = [];
+  for (const base of s.show){
+    if (base==='rig'||base==='disc'||base==='motor'||base==='guide')
+      for (let i=1;i<=8;i++) out.push(base+i);
+    else out.push(base);
+  }
+  return out;
+}
+
+function apply(n, animate=true){
+  step = Math.max(0, Math.min(STEPS.length-1, n));
+  const s = STEPS[step];
+  const want = new Set(keysFor(s));
+  let k = 0;
+  const ghost = new Set(s.ghost || []);
+  for (const key in GROUPS){
+    const g = GROUPS[key];
+    const on = want.has(key);
+    const dim = ghost.has(key);
+    const tgt = on ? (dim ? 0.20 : 1) : 0;
+    if (tgt !== g.target){ g.from = g.cur; g.t0 = performance.now() + (g.delay0||0); }
+    g.target = tgt;
+    g.ghosted = dim;
+    if (!animate){
+      g.cur = g.from = g.target; g.t0 = -1e9; g.delay = 0; g.drop = 0;
+    } else if (on && g.cur === 0){
+      const i = s.stagger ? (parseInt(key.replace(/\D/g,''),10)||1) : 0;
+      g.t0 = performance.now() + i*90;
+      g.drop = 1;
+    }
+    k++;
+  }
+  running   = !!s.run;
+  slowTurn  = s.slow ? 1 : 0;
+  focusMotor = s.focus === 'motor';
+  if (!running && !s.slow) angles.fill(0);
+  for (const d of discPivots){ if (!running && !s.slow) d.pivot.rotation.x = 0; }
+  // 모터 강조
+  for (let i=1;i<=8;i++){
+    const m = GROUPS['motor'+i]; if (!m) continue;
+    m.mat.color.setHex(focusMotor ? 0xc0392b : PALETTE.motor);
+    m.mat.emissive = new THREE.Color(focusMotor ? 0x4a0f0a : 0x000000);
+  }
+  document.getElementById('cap').innerHTML = s.cap || '';
+  renderList();
+}
+
+function renderList(){
+  const box = document.getElementById('steps');
+  box.innerHTML = '';
+  STEPS.forEach((s,i)=>{
+    const el = document.createElement('div');
+    el.className = 'st' + (i===step?' on':'') + (i<step?' done':'');
+    if (s.accent) el.dataset.accent = s.accent;
+    el.innerHTML = `<div class="num">${i}</div><div><div class="tt">${s.t}</div>`
+      + `<div class="dd">${s.d}</div>` + (s.tag?`<span class="tag">${s.tag}</span>`:'') + `</div>`;
+    el.onclick = ()=>apply(i);
+    box.appendChild(el);
+  });
+  document.getElementById('prev').disabled = step===0;
+  document.getElementById('next').disabled = step===STEPS.length-1;
+}
+
+/* ── 모터 번호 라벨 ─────────────────────────────────── */
+const labels = [];
+for (let i=0;i<8;i++){
+  const el = document.createElement('div');
+  el.className = 'lbl'; el.textContent = String(i+1);
+  el.style.display = 'none'; view.appendChild(el); labels.push(el);
+}
+const tmp = new THREE.Vector3();
+function placeLabels(){
+  const show = focusMotor && modelReady;
+  for (let i=0;i<8;i++){
+    const el = labels[i];
+    if (!show){ el.style.display='none'; continue; }
+    tmp.set(MOTX+0.02, PY+0.10, BZ[i]).add(root.position).project(camera);
+    if (tmp.z > 1){ el.style.display='none'; continue; }
+    el.style.display = '';
+    el.style.left = ((tmp.x*0.5+0.5)*view.clientWidth) + 'px';
+    el.style.top  = ((-tmp.y*0.5+0.5)*view.clientHeight) + 'px';
+  }
+}
+
+/* ── 카메라 ─────────────────────────────────────────── */
+function fitView(instant){
+  const d = 4.1;
+  camera.position.set(d*0.78, d*0.56, d*0.82);
+  controls.target.set(0, 0.22, 0);
+  controls.update();
+}
+function resize(){
+  const w = view.clientWidth, h = view.clientHeight;
+  camera.aspect = w/h; camera.updateProjectionMatrix();
+  renderer.setSize(w,h,false);
+}
+addEventListener('resize', resize);
+
+/* ── 루프 ───────────────────────────────────────────── */
+let autoSpin = false;
+const clock = new THREE.Clock();
+function tick(){
+  requestAnimationFrame(tick);
+  const dt = Math.min(clock.getDelta(), 0.05);
+  const now = performance.now();
+
+  for (const key in GROUPS){
+    const g = GROUPS[key];
+    if (now < g.t0){ continue; }
+    // 프레임이 느려도 같은 시간에 끝나도록 벽시계로 보간한다
+    if (g.cur !== g.target){
+      const dur = (g.target > g.from ? 500 : 300);
+      const k = Math.min(1, (now - g.t0) / dur);
+      g.cur = g.from + (g.target - g.from) * (1 - Math.pow(1-k, 3));
+      if (k >= 1) g.cur = g.target;
+    }
+    g.mat.opacity = g.cur;
+    // 완전히 불투명해지면 opaque 패스로 돌려 깊이 정렬을 되살린다
+    const tr = g.cur < 0.999;
+    const dw = !g.ghosted;
+    if (g.mat.transparent !== tr || g.mat.depthWrite !== dw){
+      g.mat.transparent = tr; g.mat.depthWrite = dw; g.mat.needsUpdate = true;
+    }
+    g.mesh.visible = g.cur > 0.01;
+    g.drop = g.target ? Math.max(0, 1 - (now - g.t0)/420) : 0;
+    g.mesh.position.y = g.drop * 0.28;
+  }
+
+  if (running){
+    for (const d of discPivots){
+      angles[d.i] += (RPM[d.i]/60) * Math.PI*2 * dt;
+      d.pivot.rotation.x = angles[d.i];
+    }
+  } else if (slowTurn){
+    for (const d of discPivots){
+      angles[d.i] += 0.42 * dt;
+      d.pivot.rotation.x = angles[d.i];
+    }
+  }
+
+  if (autoSpin) controls.autoRotateSpeed = 0.9;
+  controls.autoRotate = autoSpin;
+  controls.update();
+  placeLabels();
+  renderer.render(scene, camera);
+}
+
+/* ── 입력 ───────────────────────────────────────────── */
+document.getElementById('prev').onclick = ()=>apply(step-1);
+document.getElementById('next').onclick = ()=>apply(step+1);
+document.getElementById('fit').onclick  = ()=>fitView();
+document.getElementById('spin').onclick = (e)=>{
+  autoSpin = !autoSpin;
+  e.target.textContent = autoSpin ? '회전 멈춤' : '자동 회전';
+};
+addEventListener('keydown', e=>{
+  if (e.key==='ArrowRight'||e.key===' ') { apply(step+1); e.preventDefault(); }
+  if (e.key==='ArrowLeft') apply(step-1);
+});
+
+/* ── 로드 ───────────────────────────────────────────── */
+resize(); tick(); renderList();
+const load = document.getElementById('load');
+const bar  = document.querySelector('#bar i');
+
+function fail(title, lines, cmd){
+  load.innerHTML = '<div class="err"><h2>' + title + '</h2>'
+    + lines.map(s=>'<p>'+s+'</p>').join('')
+    + (cmd ? '<pre>'+cmd+'</pre><p class="small">터미널에 붙여넣고, 브라우저에서 '
+             + '<b>http://localhost:5614</b> 로 들어오세요.</p>' : '')
+    + '</div>';
+}
+
+const SERVED = location.protocol === 'http:' || location.protocol === 'https:';
+if (!SERVED){
+  fail('이 페이지는 서버로 열어야 합니다',
+    ['지금 주소가 <b>' + location.protocol + '</b> 입니다. 파일을 바로 열거나 미리보기로 열면',
+     '브라우저가 보안상 <b>model.glb 를 읽지 못하게</b> 막습니다.',
+     '이 폴더에서 아래를 한 번 실행하세요.'],
+    'cd "$HOME/Desktop/cd-waveform/설치안내/web" &amp;&amp; python3 -m http.server 5614');
+} else {
+  new GLTFLoader().load('model.glb',
+    g => { build(g); load.remove(); apply(0,false); apply(0); },
+    p => { if (p.total) bar.style.width = Math.round(p.loaded/p.total*100)+'%'; },
+    e => fail('model.glb 를 읽지 못했습니다',
+      ['index.html 과 <b>같은 폴더</b>에 model.glb 가 있는지 보세요.',
+       '주소창이 <b>http://</b> 로 시작하는지도 확인하세요.'])
+  );
+}
+</script>
+</body>
+</html>
