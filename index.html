@@ -133,23 +133,25 @@ const RPM = [19.032,-8.149,14.398,-10.567,18.427,-8.156,7.947,-13.185];
 
 /* ── 단계 ───────────────────────────────────────────── */
 const STEPS = [
-  { t:'빈 공간', d:'아무것도 없는 상태.', show:[], cap:'작품 바깥 치수 1770 x 1700. 관람객이 네 면에 서므로 사방으로 여유가 필요합니다.' },
-  { t:'바닥 가이드판 깔기', d:'구멍 뚫린 얇은 포맥스 판 8장. 자리 잡고 바닥에 고정.', show:['guide'], stagger:true,
-    cap:'<b>축 간격을 정하는 것이 이 판입니다.</b> 판의 구멍 자리가 축 기둥과 맞는지 먼저 보고, 맞으면 바닥에 아예 고정합니다. 포장은 판과 축이 붙어 있는 상태라 실제로는 같이 들어옵니다.' },
-  { t:'축 8개 올리기', d:'가이드판 구멍에 기둥을 앉히고 커플러 8개 조이기.', show:['guide','rig','disc','motor'], stagger:true,
-    cap:'CD 는 이미 끼워져 있습니다. <b>기둥이 구멍에 딱 맞게</b> 들어갔는지 보고, 모터 모듈 쪽을 특히 단단히 고정합니다. 끝나면 커플러 8개를 육각렌치로 다시 조입니다.' },
-  { t:'손으로 돌려 확인', d:'전원 없이. 축끼리 안 부딪히는지.', show:['guide','rig','disc','motor'], slow:true, accent:'grn',
+  { t:'빈 공간', d:'아무것도 없는 상태.', show:[],
+    cap:'작품 바깥 치수 1770 x 1700. 관람객이 네 면에 서므로 사방으로 여유가 필요합니다.' },
+  { t:'축 8개 배치', d:'가이드판에 맞추고 바닥 고정. 모터 커플러 8개 조이기.',
+    show:['guide','rig','disc','motor'], stagger:true,
+    cap:'얇은 포맥스 가이드판이 먼저 깔리고 그 위에 축이 앉습니다. <b>축 간격을 정하는 것이 이 판입니다.</b> 구멍 자리가 기둥과 맞는지 보고 바닥에 고정한 뒤, 커플러 8개를 조입니다. <b>육각렌치는 준비해 두었습니다.</b> CD 는 이미 끼워져 있고, 모터 모듈 쪽을 특히 단단히 잡아 주세요.' },
+  { t:'손으로 돌려 확인', d:'전원 없이. 축끼리 안 부딪히는지 체크.',
+    show:['guide','rig','disc','motor'], slow:true, accent:'grn',
     cap:'좌대를 올리기 전에 확인합니다. 덮은 뒤 발견하면 다 들어내야 합니다. <b>도는 것은 봉과 CD 뿐</b>이고 기둥과 가이드판은 그대로입니다.' },
-  { t:'좌대 4개 배치', d:'장비가 든 좌대를 제자리에.', show:['guide','rig','disc','motor','plinth'],
-    cap:'네 개 중 <b>환풍구와 전선 구멍이 있는 좌대</b> 안에 드라이버 8대, 아두이노, 컴퓨터, SMPS 가 배선된 채로 들어 있습니다. 좌대 밑을 막지 마세요.' },
-  { t:'모터 커넥터 꽂기', d:'1 에서 8 번호대로. 현장에서 하는 유일한 전기 작업.', show:['guide','rig','disc','motor','plinth'],
-    focus:'motor', accent:'red', tag:'여기가 전기 작업', ghost:['plinth'],
-    cap:'<b>배선은 이미 다 되어 있습니다.</b> 모터 쪽에서 빠져 있는 커넥터 8개를 번호 라벨대로 꽂으면 끝입니다. 번호는 모델 순서이니 현장 라벨과 맞는지 다음 단계에서 확인하세요.' },
-  { t:'전원 넣고 테스트', d:'컴퓨터 → 아두이노 USB → 그다음 모터 전원.', show:['guide','rig','disc','motor','plinth'],
-    run:true, accent:'org',
+  { t:'모터 커넥터 꽂기', d:'1 에서 8 번호대로.',
+    show:['guide','rig','disc','motor'], focus:'motor', accent:'red', tag:'여기가 전기 작업',
+    cap:'<b>배선은 이미 다 되어 있습니다.</b> 모터 쪽에서 빠져 있는 커넥터 8개를 번호 라벨대로 꽂으면 끝입니다. <b>좌대를 올리기 전이라 손이 다 들어갑니다.</b> 번호는 모델 순서이니 현장 라벨과 맞는지 다음 단계에서 확인하세요.' },
+  { t:'전원 넣고 테스트', d:'컴퓨터 → USB → 모터 전원.',
+    show:['guide','rig','disc','motor'], run:true, accent:'org',
     cap:'<b>아두이노 케이블이 빠진 채로 모터 전원을 켜면 안 됩니다.</b> 시리얼에서 <b>o</b> 를 치면 축 1 부터 8 까지 하나씩 돕니다. 그 순서가 맞으면 커넥터가 제대로 꽂힌 것입니다.' },
-  { t:'거치대, 태블릿, 립모션', d:'네 모서리에. 태블릿은 걸치기만.', show:['guide','rig','disc','motor','plinth','mount','tablet','leap'],
-    accent:'blu',
+  { t:'좌대 4개 배치', d:'장비가 든 좌대를 제자리에.',
+    show:['guide','rig','disc','motor','plinth'],
+    cap:'네 개 중 <b>환풍구와 전선 구멍이 있는 좌대</b> 안에 드라이버 8대, 아두이노, 컴퓨터, SMPS 가 배선된 채로 들어 있습니다. 좌대 밑을 막지 마세요.' },
+  { t:'태블릿, 립모션', d:'네 모서리에. 태블릿은 걸치기만.',
+    show:['guide','rig','disc','motor','plinth','mount','tablet','leap'], accent:'blu',
     cap:'거치대는 1cm 합판 2겹, 폭 40cm. 깊이 10cm 중 안쪽 3cm 만 올라간 턱 위에 립모션을 붙이고, 그 앞 낮은 면에 태블릿을 걸칩니다. <b>태블릿이 관람객 쪽, 립모션이 그 너머</b>입니다.' },
 ];
 
@@ -315,8 +317,9 @@ function apply(n, animate=true){
     if (!animate){
       g.cur = g.from = g.target; g.t0 = -1e9; g.delay = 0; g.drop = 0;
     } else if (on && g.cur === 0){
-      const i = s.stagger ? (parseInt(key.replace(/\D/g,''),10)||1) : 0;
-      g.t0 = performance.now() + i*90;
+      const ax = s.stagger ? (parseInt(key.replace(/\D/g,''),10)||1) : 0;
+      const lift = (s.stagger && !key.startsWith('guide')) ? 640 : 0;
+      g.t0 = performance.now() + ax*70 + lift;
       g.drop = 1;
     }
     k++;
